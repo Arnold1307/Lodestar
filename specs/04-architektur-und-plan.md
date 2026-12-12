@@ -1,4 +1,4 @@
-# Radar 04: Architektur und Umsetzungsplan
+# Lodestar 04: Architektur und Umsetzungsplan
 
 Status: Entwurf · 12.12.2026
 
@@ -23,7 +23,7 @@ Status: Entwurf · 12.12.2026
 | `handoff` | Outbox, `idea.accepted`/`rejected`, Receipts |
 | `inbox` | Abruf des company-mcp-Ereignis-Feeds für `incident.closed`, `spec.approved` (Cursor, Idempotenz) |
 | `audit` | Hash-Kette |
-| `identity` | Pforte-Starter `sdlc-security` |
+| `identity` | Portcullis-Starter `sdlc-security` |
 
 Architekturtest mit `ApplicationModules.verify()` (wie SpecLab).
 
@@ -45,23 +45,23 @@ inbox_event(event_id PK, type, received_at)  -- Idempotenz
 
 | M | Inhalt | Fertig, wenn |
 |---|---|---|
-| M0 | Specs freigegeben, Repo, Werkbank-Pipeline, Katalogeintrag | Pipeline lokal grün mit leerem Projekt |
+| M0 | Specs freigegeben, Repo, Foundry-Pipeline, Katalogeintrag | Pipeline lokal grün mit leerem Projekt |
 | M1 | Meldung, Idee, RICE, G0, Audit, Outbox → SpecLab (gegen lokalen Empfänger) | AK-1, AK-2, AK-3, AK-6, AK-7 grün |
 | M2 | Dubletten (Gateway, `pgvector`), Rückmeldung per E-Mail, WSJF | AK-4 grün |
-| M3 | Feed-Abruf `incident.closed`/`spec.approved` (braucht company-mcp-Feed), Golden-Path-Schritt 0 | AK-5 grün; Golden Path beginnt bei Radar |
+| M3 | Feed-Abruf `incident.closed`/`spec.approved` (braucht company-mcp-Feed), Golden-Path-Schritt 0 | AK-5 grün; Golden Path beginnt bei Lodestar |
 
 ## Abhängigkeiten
 
 - `sdlc-contracts`: Payload-Schemas und Fixtures `idea.accepted`, `idea.rejected`.
 - SpecLab: Empfangsendpunkt (M1 kann gegen einen Testempfänger laufen).
-- Pforte M1: `sdlc-security`-Starter; bis dahin lokales Login nur im Profil `dev`.
-- Einsatz M2 für A-9.
+- Portcullis M1: `sdlc-security`-Starter; bis dahin lokales Login nur im Profil `dev`.
+- Phoenix M2 für A-9.
 
 ## Risiken
 
 | Risiko | Gegenmaßnahme |
 |---|---|
-| Radar wird zur Roadmap-Software | Nicht-Ziele in 01 sind verbindlich; neue Funktionen nur mit Bezug auf Gate G0 |
+| Lodestar wird zur Roadmap-Software | Nicht-Ziele in 01 sind verbindlich; neue Funktionen nur mit Bezug auf Gate G0 |
 | Lautstärke statt Nutzen (viele Meldungen = hohe Priorität) | Meldungszahl ist nur Hinweis für Reach; Begründung bei G0 Pflicht |
-| Doppelte Erfassung in SpecLab und Radar | SpecLab-Anforderungen ohne `idea_ref` erzeugen in Pegel den Hinweis „ohne Herkunft“; Übergangsfrist 3 Monate |
+| Doppelte Erfassung in SpecLab und Lodestar | SpecLab-Anforderungen ohne `idea_ref` erzeugen in Tidemark den Hinweis „ohne Herkunft“; Übergangsfrist 3 Monate |
 | Personenbezogene Daten externer Meldender | A-11: Datensparsamkeit, Löschfrist, kein Versand an das Gateway |

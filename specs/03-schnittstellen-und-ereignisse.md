@@ -1,10 +1,10 @@
-# Radar 03: Schnittstellen und Ereignisse
+# Lodestar 03: Schnittstellen und Ereignisse
 
 Status: Entwurf · 12.12.2026
 
 ## REST-API (Auszug)
 
-Alle Endpunkte unter `/api/v1`, Anmeldung über Pforte (OIDC für Menschen, Client Credentials für Dienste).
+Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, Client Credentials für Dienste).
 
 | Methode und Pfad | Zweck | Rolle / App-Rolle |
 |---|---|---|
@@ -16,9 +16,9 @@ Alle Endpunkte unter `/api/v1`, Anmeldung über Pforte (OIDC für Menschen, Clie
 | `PUT /ideas/{id}/score` | Bewertung setzen | PO |
 | `POST /ideas/{id}/decision` | G0: `ACCEPTED`/`DEFERRED`/`REJECTED` + Begründung | Portfolioverantwortung |
 | `GET /ideas/{id}/audit` | Audit-Verlauf | Auditor |
-| `GET /actuator/health`, `/actuator/prometheus` | Betrieb (Leitstand) | intern |
+| `GET /actuator/health`, `/actuator/prometheus` | Betrieb (Sentinel) | intern |
 
-OpenAPI-Datei: `backend/src/main/resources/openapi/radar.yaml` (wird in M1 angelegt).
+OpenAPI-Datei: `backend/src/main/resources/openapi/lodestar.yaml` (wird in M1 angelegt).
 
 ## Ereignisse
 
@@ -35,10 +35,10 @@ OpenAPI-Datei: `backend/src/main/resources/openapi/radar.yaml` (wird in M1 angel
 
 | Typ | Von | Wirkung |
 |---|---|---|
-| `incident.closed` | Einsatz | Folgeideen werden Meldungen (A-9) |
+| `incident.closed` | Phoenix | Folgeideen werden Meldungen (A-9) |
 | `spec.approved` | SpecLab | Status-Anzeige an der Idee (A-10), Zuordnung über `idea_ref` |
 
-Zustellung an Radar nach der Zustellregel (`sdlc-kette.md` Abschnitt 6.1): Beide Ereignisse sind Beobachtungen. Radar holt sie im Minutentakt über den Ereignis-Feed von company-mcp ab (`GET /api/v1/events?types=incident.closed,spec.approved&after=<cursor>`, App-Rolle `events.read`) und speichert den Cursor. Idempotenz über `event_id` in `inbox_event`.
+Zustellung an Lodestar nach der Zustellregel (`sdlc-kette.md` Abschnitt 6.1): Beide Ereignisse sind Beobachtungen. Lodestar holt sie im Minutentakt über den Ereignis-Feed von company-mcp ab (`GET /api/v1/events?types=incident.closed,spec.approved&after=<cursor>`, App-Rolle `events.read`) und speichert den Cursor. Idempotenz über `event_id` in `inbox_event`.
 
 ## Verträge
 
@@ -51,6 +51,6 @@ Zustellung an Radar nach der Zustellregel (`sdlc-kette.md` Abschnitt 6.1): Beide
 ## Änderungen bei Nachbarn
 
 - **SpecLab:** Empfangsendpunkt für `idea.accepted` (Anforderungsentwurf, Status `DRAFT`, Feld `idea_ref`), `idea_ref` im Export `factory-spec/v1` als optionales Metadatum (additiv).
-- **Einsatz:** Feld `follow_up_ideas[]` im Payload von `incident.closed`.
-- **Pforte:** App-Rolle `idea.submit`; Gruppen-Abbildung für Portfolioverantwortung.
-- **Leitstand:** SLO-Datei `slo/radar.yaml`, Dashboard, Runbook.
+- **Phoenix:** Feld `follow_up_ideas[]` im Payload von `incident.closed`.
+- **Portcullis:** App-Rolle `idea.submit`; Gruppen-Abbildung für Portfolioverantwortung.
+- **Sentinel:** SLO-Datei `slo/lodestar.yaml`, Dashboard, Runbook.
