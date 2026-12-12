@@ -1,22 +1,24 @@
-# Radar – Ideen, Bedarf und Priorisierung
+# Lodestar – Ideen, Bedarf und Priorisierung
+
+> **Name:** Leitstern der Seefahrer: zeigt, was als Nächstes gebaut wird. (Arbeitstitel bis 12.12.2026: Radar)
 
 > Status: **Entwurf** (Specs zur Freigabe, kein Code) · Phase 0 der SDLC-Kette · Angelegt 12.12.2026 · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`
 
 ## In einfachen Worten
 
-Radar ist der Briefkasten und die Waage am Anfang der Kette. Hier landen Ideen, Wünsche, Beschwerden und Folgeideen aus Incidents. Radar fasst Doppeltes zusammen, macht den Nutzen vergleichbar und gibt die angenommenen Ideen als Anforderung an SpecLab weiter. Was Radar nicht annimmt, bekommt eine begründete Absage.
+Lodestar ist der Briefkasten und die Waage am Anfang der Kette. Hier landen Ideen, Wünsche, Beschwerden und Folgeideen aus Incidents. Lodestar fasst Doppeltes zusammen, macht den Nutzen vergleichbar und gibt die angenommenen Ideen als Anforderung an SpecLab weiter. Was Lodestar nicht annimmt, bekommt eine begründete Absage.
 
-**Beispiel:** Drei Kundinnen melden über das Formular, dass sie Bestellungen nicht stornieren können. Ein Incident ergibt dasselbe Thema als Folgeidee. Radar bündelt alles zu `IDEA-42` und zeigt 3 Meldungen, 1 Incident und einen RICE-Wert von 18. Die Portfolioverantwortliche nimmt die Idee an. SpecLab bekommt per `idea.accepted` einen Anforderungsentwurf mit allen Belegen.
+**Beispiel:** Drei Kundinnen melden über das Formular, dass sie Bestellungen nicht stornieren können. Ein Incident ergibt dasselbe Thema als Folgeidee. Lodestar bündelt alles zu `IDEA-42` und zeigt 3 Meldungen, 1 Incident und einen RICE-Wert von 18. Die Portfolioverantwortliche nimmt die Idee an. SpecLab bekommt per `idea.accepted` einen Anforderungsentwurf mit allen Belegen.
 
-## Warum es Radar braucht
+## Warum es Lodestar braucht
 
 Bis zum 12.12.2026 deckte Pontix (Feedback & Backlog) diese Phase teilweise ab. Seit Pontix entfernt ist (ADR-002), gibt es keinen Eingang für Rückmeldungen mehr. Anforderungen tauchen in SpecLab ohne Herkunft auf, und es gibt keine nachvollziehbare Antwort darauf, warum eine Idee umgesetzt wurde und eine andere nicht.
 
-## Was Radar macht und was nicht
+## Was Lodestar macht und was nicht
 
 | Macht | Macht nicht |
 |---|---|
-| Ideen aus Formular, E-Mail-Weiterleitung, API, Einsatz (Folgeideen) und Pegel (Auffälligkeiten) annehmen | Specs schreiben (SpecLab) |
+| Ideen aus Formular, E-Mail-Weiterleitung, API, Phoenix (Folgeideen) und Tidemark (Auffälligkeiten) annehmen | Specs schreiben (SpecLab) |
 | Dubletten per Ähnlichkeitssuche vorschlagen und Meldungen bündeln | Aufgaben planen (ACTOR) |
 | Bewerten mit RICE oder WSJF, Verfahren je Portfolio wählbar | Roadmap-Software, Gantt, Ressourcenplanung |
 | Gate G0: Annehmen, Zurückstellen, Ablehnen mit Begründung | Personenbewertung oder Abstimmungen mit Wirkung auf Gehälter |
@@ -25,12 +27,12 @@ Bis zum 12.12.2026 deckte Pontix (Feedback & Backlog) diese Phase teilweise ab. 
 ## Stellung in der Kette
 
 ```
-Meldende, Einsatz, Pegel ──► Radar ──idea.accepted──► SpecLab ──► Bauplan ──► ACTOR …
+Meldende, Phoenix, Tidemark ──► Lodestar ──idea.accepted──► SpecLab ──► Keystone ──► ACTOR …
 ```
 
-- **Eingang:** Formular und API (Pforte-Login), `incident.closed` mit Folgeideen (Einsatz), Kennzahl-Auffälligkeiten (Pegel, manuell übernommen)
+- **Eingang:** Formular und API (Portcullis-Login), `incident.closed` mit Folgeideen (Phoenix), Kennzahl-Auffälligkeiten (Tidemark, manuell übernommen)
 - **Ausgang:** `idea.accepted` und `idea.rejected` (`sdlc-event/v1`) an SpecLab und company-mcp
-- **Nutzt:** company-mcp `/llm/v1` (Zusammenfassung, Dublettenvorschlag), Pforte (Anmeldung, Dienst-Token)
+- **Nutzt:** company-mcp `/llm/v1` (Zusammenfassung, Dublettenvorschlag), Portcullis (Anmeldung, Dienst-Token)
 
 ## Specs
 
