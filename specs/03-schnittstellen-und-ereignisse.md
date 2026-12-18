@@ -36,7 +36,9 @@ Implementierter API-Ausschnitt: `backend/src/main/resources/openapi/lodestar.yam
 
 Die Ereignisse werden als `sdlc-event/v1`-Umschlag mit `event_id`, `event_type`, `occurred_at`, W3C-formatierter `trace_id`, `source` und `payload` gespeichert. Der konfigurierte HTTP-Empfänger muss `{"receipt": <sdlc-receipt/v1>}` zurückgeben. Nur ein Receipt mit passender `event_id` und Status `accepted` oder `duplicate` markiert die Übergabe als abgeschlossen. 429, 5xx und Transportfehler werden mit exponentiellem Backoff (2 Sekunden bis maximal 5 Minuten) wiederholt; ungültige Receipts und permanente 4xx landen als sichtbare Dead-Letter.
 
-Der Versandworker ist standardmäßig deaktiviert. Aktivierung erfordert `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` und `LODESTAR_HANDOFF_TOKEN`. SpecLab stellt `POST /api/integrations/lodestar/events` bereit: `idea.accepted` erzeugt idempotent ein projektgebundenes Work Item mit DRAFT-Spec; `idea.rejected` wird ohne Work Item quittiert. Der API-Token benötigt `idea:import`, ein Projekt und dort eine PO-Rolle. Der lokale Integrationstest belegt den Empfänger; eine produktive Ende-zu-Ende-Abnahme erfordert noch URL und Token in der Laufzeitkonfiguration.
+Der Versandworker ist standardmäßig deaktiviert. Aktivierung erfordert `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` (vollständige, von Lodestar erreichbare URL einschließlich `/api/integrations/lodestar/events`) und `LODESTAR_HANDOFF_TOKEN`. Das Token muss ein projektgebundener SpecLab-API-Token mit `idea:import` sein; die erstellende Persona benötigt im Projekt die Rolle `PO`. Das Token gehört in den Secret-Store der Laufzeit, nicht in Repository oder Compose-Datei. SpecLab stellt `POST /api/integrations/lodestar/events` bereit: `idea.accepted` erzeugt idempotent ein projektgebundenes Work Item mit DRAFT-Spec; `idea.rejected` wird ohne Work Item quittiert. Lokale Integrationstests belegen Sender und Empfänger, eine produktive Ende-zu-Ende-Abnahme erfordert noch die Laufzeitkonfiguration.
+
+Die vorläufigen Payload-Schemas und Fixtures liegen in `sdlc-contracts`. Lodestar und SpecLab validieren in ihren CI-Workflows versionierte Snapshots unter `contracts/lodestar/`, weil das Quell-Repository privat ist. Änderungen am Quellvertrag müssen zusammen mit beiden Snapshots und deren Commit-Pin aktualisiert werden. Die Snapshot-Prüfung validiert Schema und Beispiel-Payload, nicht den HTTP-Laufzeitpfad.
 
 ### Konsumiert
 
@@ -53,7 +55,7 @@ Zustellung an Lodestar nach der Zustellregel (`sdlc-kette.md` Abschnitt 6.1): Be
 |---|---|
 | `sdlc-event/v1` | Umschlag aller Ereignisse |
 | `sdlc-receipt/v1` | Empfang von SpecLab; eigene Bestätigung für `incident.closed` |
-| Neu: Payload-Schemas `idea-accepted`, `idea-rejected` | zuerst in `sdlc-contracts/schemas/payloads/` mit Fixtures |
+| Vorläufige Payload-Schemas `idea-accepted`, `idea-rejected` | `sdlc-contracts/schemas/payloads/` mit Fixtures; Consumer-CI prüft versionierte Snapshots |
 
 ## Änderungen bei Nachbarn
 
