@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: lodestar
+  datasource:
+    url: ${LODESTAR_DB_URL:jdbc:postgresql://localhost:5432/lodestar}
+    username: ${LODESTAR_DB_USER:lodestar}
+    password: ${LODESTAR_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    clean-disabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+server:
+  port: ${PORT:8090}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: lodestar
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}

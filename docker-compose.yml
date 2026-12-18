@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: lodestar
+      POSTGRES_USER: lodestar
+      POSTGRES_PASSWORD: ${LODESTAR_DB_PASSWORD:?Set LODESTAR_DB_PASSWORD in the local environment}
+    ports:
+      - "5434:5432"
+    volumes:
+      - lodestar-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lodestar -d lodestar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  lodestar-postgres:
