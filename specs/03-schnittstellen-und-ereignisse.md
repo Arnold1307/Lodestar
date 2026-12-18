@@ -16,7 +16,9 @@ Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, 
 | `GET /ideas/{id}/duplicates` | Dublettenkandidaten | PO |
 | `PUT /ideas/{id}/score` | Bewertung setzen | PO |
 | `POST /ideas/{id}/decision` | G0: `ACCEPTED`/`DEFERRED`/`REJECTED` + Begründung | Portfolioverantwortung |
+| `GET /ideas/{id}` | Idee einschließlich Übergabestatus lesen | PO, Portfolio, Auditor |
 | `GET /ideas/{id}/audit` | Audit-Verlauf | Auditor |
+| `GET /outbox/dead-letters` | Letzte 100 fehlgeschlagenen Zustellungen, ohne Payload | Auditor |
 | `GET /actuator/health`, `/actuator/prometheus` | Betrieb (Sentinel) | intern |
 
 Implementierter API-Ausschnitt: `backend/src/main/resources/openapi/lodestar.yaml`. Die Datei deckt nur die lokal verfügbaren Endpunkte ab; Dubletten, Merge und Ereignisempfang folgen später.
@@ -31,6 +33,10 @@ Implementierter API-Ausschnitt: `backend/src/main/resources/openapi/lodestar.yam
 | `idea.rejected` | G0 = `REJECTED` | `idea_ref`, `decided_by`, `decision_reason` |
 
 `spec_ref` fehlt bei beiden, weil noch keine Spec existiert. Die Korrelation läuft über `idea_ref`; SpecLab übernimmt `idea_ref` in die Spec-Metadaten und in `spec.approved`.
+
+Die Ereignisse werden als `sdlc-event/v1`-Umschlag mit `event_id`, `event_type`, `occurred_at`, W3C-formatierter `trace_id`, `source` und `payload` gespeichert. Der konfigurierte HTTP-Empfänger muss `{"receipt": <sdlc-receipt/v1>}` zurückgeben. Nur ein Receipt mit passender `event_id` und Status `accepted` oder `duplicate` markiert die Übergabe als abgeschlossen. 429, 5xx und Transportfehler werden mit exponentiellem Backoff (2 Sekunden bis maximal 5 Minuten) wiederholt; ungültige Receipts und permanente 4xx landen als sichtbare Dead-Letter.
+
+Der Versandworker ist standardmäßig deaktiviert. Aktivierung erfordert `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` und `LODESTAR_HANDOFF_TOKEN`. SpecLab stellt `POST /api/integrations/lodestar/events` bereit: `idea.accepted` erzeugt idempotent ein projektgebundenes Work Item mit DRAFT-Spec; `idea.rejected` wird ohne Work Item quittiert. Der API-Token benötigt `idea:import`, ein Projekt und dort eine PO-Rolle. Der lokale Integrationstest belegt den Empfänger; eine produktive Ende-zu-Ende-Abnahme erfordert noch URL und Token in der Laufzeitkonfiguration.
 
 ### Konsumiert
 
@@ -51,7 +57,7 @@ Zustellung an Lodestar nach der Zustellregel (`sdlc-kette.md` Abschnitt 6.1): Be
 
 ## Änderungen bei Nachbarn
 
-- **SpecLab:** Empfangsendpunkt für `idea.accepted` (Anforderungsentwurf, Status `DRAFT`, Feld `idea_ref`), `idea_ref` im Export `factory-spec/v1` als optionales Metadatum (additiv).
+- **SpecLab:** Empfangsendpunkt für `idea.accepted` und `idea.rejected`; die `idea_ref`-Zuordnung wird im Inbox-Ledger gespeichert und als Requirement-Quelle angezeigt. `idea_ref` im Export `factory-spec/v1` bleibt eine additive Folgearbeit.
 - **Phoenix:** Feld `follow_up_ideas[]` im Payload von `incident.closed`.
 - **Portcullis:** App-Rolle `idea.submit`; Gruppen-Abbildung für Portfolioverantwortung.
 - **Sentinel:** SLO-Datei `slo/lodestar.yaml`, Dashboard, Runbook.

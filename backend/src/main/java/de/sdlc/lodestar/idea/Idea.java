@@ -42,6 +42,9 @@ public class Idea {
     @Column(nullable = false, length = 20)
     private String status;
 
+    @Column(name = "handoff_status", nullable = false, length = 20)
+    private String handoffStatus = "NOT_REQUIRED";
+
     @Column(name = "created_by", nullable = false, length = 255)
     private String createdBy;
 
@@ -73,6 +76,10 @@ public class Idea {
         this.status = status;
     }
 
+    public void setHandoffStatus(String handoffStatus) {
+        this.handoffStatus = handoffStatus;
+    }
+
     public UUID getId() { return id; }
     public String getIdeaRef() { return ideaRef; }
     public String getPortfolioId() { return portfolioId; }
@@ -83,6 +90,7 @@ public class Idea {
     public String getExpectedBaseline() { return expectedBaseline; }
     public String getExpectedTarget() { return expectedTarget; }
     public String getStatus() { return status; }
+    public String getHandoffStatus() { return handoffStatus; }
     public String getCreatedBy() { return createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

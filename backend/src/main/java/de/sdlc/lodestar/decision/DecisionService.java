@@ -75,7 +75,8 @@ public class DecisionService {
 
         String handoffStatus = "NOT_REQUIRED";
         if ("ACCEPTED".equals(request.outcome())) {
-            outbox.enqueue("idea.accepted", Map.of(
+            idea.setHandoffStatus("PENDING");
+            outbox.enqueue(ideaId, "idea.accepted", Map.of(
                     "idea_ref", idea.getIdeaRef(),
                     "title", idea.getTitle(),
                     "problem", idea.getProblem(),
@@ -93,7 +94,7 @@ public class DecisionService {
                     "links", new String[0]));
             handoffStatus = "PENDING";
         } else if ("REJECTED".equals(request.outcome())) {
-            outbox.enqueue("idea.rejected", Map.of(
+            outbox.enqueue(ideaId, "idea.rejected", Map.of(
                     "idea_ref", idea.getIdeaRef(),
                     "decided_by", actor,
                     "decision_reason", reason));
