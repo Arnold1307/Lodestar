@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="360" viewBox="0 0 1120 360" role="img" aria-labelledby="title desc">
+  <title id="title">Lodestar architecture overview</title>
+  <desc id="desc">Idea intake flows through scoring and Gate G0, then a transactional outbox relays accepted or rejected events to SpecLab.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#46627f"/>
+    </marker>
+    <style>
+      .bg { fill: #f5f8fc; }
+      .box { fill: #fff; stroke: #b7c8dc; stroke-width: 2; rx: 16; }
+      .accent { fill: #e8f1ff; stroke: #3674c6; }
+      .title { fill: #172b45; font: 700 22px 'Segoe UI', sans-serif; }
+      .text { fill: #42566f; font: 16px 'Segoe UI', sans-serif; }
+      .label { fill: #24599a; font: 700 13px 'Segoe UI', sans-serif; letter-spacing: 1px; }
+      .arrow { stroke: #46627f; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .subtle { fill: #62778f; font: 14px 'Segoe UI', sans-serif; }
+    </style>
+  </defs>
+  <rect class="bg" width="1120" height="360" rx="20"/>
+  <text class="label" x="48" y="52">PHASE 0 · IDEA TO SPEC</text>
+  <rect class="box" x="48" y="96" width="205" height="152"/>
+  <text class="title" x="72" y="137">Intake</text>
+  <text class="text" x="72" y="171">Submissions</text>
+  <text class="text" x="72" y="198">Idea grouping</text>
+  <text class="subtle" x="72" y="226">Authenticated source</text>
+  <path class="arrow" d="M253 172h40"/>
+  <rect class="box" x="300" y="96" width="205" height="152"/>
+  <text class="title" x="324" y="137">Prioritize</text>
+  <text class="text" x="324" y="171">RICE score</text>
+  <text class="text" x="324" y="198">Gate G0 decision</text>
+  <text class="subtle" x="324" y="226">Reasoned and audited</text>
+  <path class="arrow" d="M505 172h40"/>
+  <rect class="box accent" x="552" y="96" width="220" height="152"/>
+  <text class="title" x="576" y="137">Transactional outbox</text>
+  <text class="text" x="576" y="171">event_id + payload</text>
+  <text class="text" x="576" y="198">Retry / backoff</text>
+  <text class="subtle" x="576" y="226">Worker is opt-in</text>
+  <path class="arrow" d="M772 172h40"/>
+  <rect class="box" x="819" y="96" width="253" height="152"/>
+  <text class="title" x="843" y="137">SpecLab</text>
+  <text class="text" x="843" y="171">Idempotent receiver</text>
+  <text class="text" x="843" y="198">Work item + draft spec</text>
+  <text class="subtle" x="843" y="226">Receipt: accepted / duplicate</text>
+  <text class="subtle" x="48" y="300">PostgreSQL transactions protect the Gate G0 decision and its outbox event.</text>
+  <text class="subtle" x="48" y="326">Payload contracts remain preliminary; live delivery requires a reachable endpoint and a scoped runtime secret.</text>
+</svg>

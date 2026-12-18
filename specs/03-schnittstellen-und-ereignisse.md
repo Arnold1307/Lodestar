@@ -2,6 +2,8 @@
 
 Status: Entwurf · 12.12.2026
 
+Projektüberblick: [README](../README.md) · [Introduction](../INTRODUCTION.md) · [Architekturübersicht](../docs/overview.svg)
+
 ## REST-API (Auszug)
 
 Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, Client Credentials für Dienste).
@@ -38,7 +40,7 @@ Die Ereignisse werden als `sdlc-event/v1`-Umschlag mit `event_id`, `event_type`,
 
 Der Versandworker ist standardmäßig deaktiviert. Aktivierung erfordert `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` (vollständige, von Lodestar erreichbare URL einschließlich `/api/integrations/lodestar/events`) und `LODESTAR_HANDOFF_TOKEN`. Das Token muss ein projektgebundener SpecLab-API-Token mit `idea:import` sein; die erstellende Persona benötigt im Projekt die Rolle `PO`. Das Token gehört in den Secret-Store der Laufzeit, nicht in Repository oder Compose-Datei. SpecLab stellt `POST /api/integrations/lodestar/events` bereit: `idea.accepted` erzeugt idempotent ein projektgebundenes Work Item mit DRAFT-Spec; `idea.rejected` wird ohne Work Item quittiert. Lokale Integrationstests belegen Sender und Empfänger, eine produktive Ende-zu-Ende-Abnahme erfordert noch die Laufzeitkonfiguration.
 
-Die vorläufigen Payload-Schemas und Fixtures liegen in `sdlc-contracts`. Lodestar und SpecLab validieren in ihren CI-Workflows versionierte Snapshots unter `contracts/lodestar/`, weil das Quell-Repository privat ist. Änderungen am Quellvertrag müssen zusammen mit beiden Snapshots und deren Commit-Pin aktualisiert werden. Die Snapshot-Prüfung validiert Schema und Beispiel-Payload, nicht den HTTP-Laufzeitpfad.
+Das Umschlag-Schema `sdlc-event/v1`, die vorläufigen Payload-Schemas und Fixtures liegen in `sdlc-contracts`. Lodestar und SpecLab validieren in ihren CI-Workflows versionierte Snapshots unter `contracts/lodestar/`, weil das Quell-Repository privat ist. Änderungen am Quellvertrag müssen zusammen mit beiden Snapshots und deren Commit-Pin aktualisiert werden. Die Snapshot-Prüfung validiert vollständigen Umschlag und Payload, nicht den HTTP-Laufzeitpfad.
 
 ### Konsumiert
 

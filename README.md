@@ -2,7 +2,9 @@
 
 > **Name:** Leitstern der Seefahrer: zeigt, was als Nächstes gebaut wird. (Arbeitstitel bis 12.12.2026: Radar)
 
-> Status: **M1 teilweise umgesetzt** · Phase 0 der SDLC-Kette · Intake, Ideenbündelung, RICE, G0, Audit-Hash-Kette, retryfähiger Event-Versand und idempotenter SpecLab-Empfänger lokal implementiert · Payload-Verträge vorläufig und in den Consumer-CIs über versionierte Snapshots geprüft · produktive Zustellung noch nicht konfiguriert · Änderungen committed, nicht gepusht · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`
+> Status: **M1 teilweise umgesetzt** · Phase 0 der SDLC-Kette · Intake, Ideenbündelung, RICE, G0, Audit-Hash-Kette, retryfähiger Event-Versand und idempotenter SpecLab-Empfänger lokal implementiert · Envelope- und Payload-Schemas werden in den Consumer-CIs gegen versionierte Snapshots geprüft; Payload-Verträge bleiben vorläufig · produktive Zustellung noch nicht konfiguriert · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`
+
+> Einstieg: [Introduction](INTRODUCTION.md) · [Architekturübersicht](docs/overview.svg) · [Schnittstellen & Ereignisse](specs/03-schnittstellen-und-ereignisse.md) · [Architektur & Plan](specs/04-architektur-und-plan.md)
 
 ## In einfachen Worten
 
@@ -49,6 +51,13 @@ Meldende, Phoenix, Tidemark ──► Lodestar ──idea.accepted──► Spec
 
 Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für die Ähnlichkeitssuche. Damit gleich wie SpecLab und company-brain (ADR-004).
 
+## Dokumentation
+
+- [Introduction](INTRODUCTION.md) - Orientierung für Produkt und Mitwirkende
+- [Architekturübersicht](docs/overview.svg) - Intake, Entscheidung, Outbox und SpecLab-Übergabe
+- [Schnittstellen und Ereignisse](specs/03-schnittstellen-und-ereignisse.md)
+- [Architektur und Plan](specs/04-architektur-und-plan.md)
+
 ## Stand
 
 ### Lokaler Intake-Slice
@@ -66,7 +75,7 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 - Der Worker ist standardmäßig deaktiviert. Für den Versand `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` (vollständige Empfänger-URL) und `LODESTAR_HANDOFF_TOKEN` setzen; `LODESTAR_INSTANCE_ID` benennt die Quelle. Die konfigurierte Ziel-URL muss ein `{"receipt": ...}`-Receipt nach `sdlc-receipt/v1` liefern.
 - `LODESTAR_HANDOFF_URL` muss aus der Lodestar-Laufzeit erreichbar sein und den vollständigen Pfad `/api/integrations/lodestar/events` enthalten. `LODESTAR_HANDOFF_TOKEN` ist als Secret zu setzen: projektgebundener SpecLab-API-Token mit Scope `idea:import`; seine erstellende Persona muss im gewählten Projekt die Rolle `PO` haben. Das Secret nicht in Compose-Dateien, Git oder Logs schreiben.
 - **SpecLab-Empfänger:** `POST /api/integrations/lodestar/events` nimmt `idea.accepted` und `idea.rejected` an. `idea.accepted` erzeugt transaktional ein projektgebundenes Work Item samt DRAFT-Spec; `idea.rejected` wird quittiert, ohne ein Work Item anzulegen. Wiederholungen sind über `event_id` idempotent, eine `idea_ref` kann nur einmal importiert werden. Der Token braucht `idea:import`, ein Projekt und dort eine PO-Rolle.
-- **Verträge und CI:** Vorläufige Schemas/Fixtures liegen in `sdlc-contracts/schemas/payloads/` und `fixtures/events/valid/`. Lodestar und SpecLab prüfen versionierte Kopien aus `contracts/lodestar/` in je einem CI-Job; Änderungen am Quellvertrag müssen bewusst in beide Snapshots übernommen werden. Die Snapshots belegen die Payload-Form, aber keine produktive Zustellung.
+- **Verträge und CI:** Das Envelope-Schema `sdlc-event/v1`, vorläufige Payload-Schemas und Fixtures liegen in `sdlc-contracts/schemas/` und `fixtures/events/valid/`. Lodestar und SpecLab prüfen versionierte Kopien aus `contracts/lodestar/` in je einem CI-Job; Änderungen am Quellvertrag müssen bewusst in beide Snapshots übernommen werden. Die Snapshots belegen Umschlag und Payload-Form, aber keine produktive Zustellung.
 - **Integrationsgrenze:** SpecLab-Integrationstests prüfen Annahme, Duplikat, Konflikt, Ablehnung und fehlenden Scope; Lodestar prüft die tatsächlichen Outbox-Payload-Schlüssel. Eine produktive Ende-zu-Ende-Zustellung ist noch nicht nachgewiesen; URL und projektgebundener Token müssen in der Laufzeit konfiguriert werden. Zielpfad: `/api/integrations/lodestar/events`.
 - API und Dienstzugriff erfordern `idea.submit`. Produktiv werden Authorities aus dem OIDC-Claim `roles` gelesen; bis Portcullis bereitsteht, existiert ein Basic-Auth-Konto ausschließlich im `dev`-Profil. `LODESTAR_DEV_PASSWORD` ist Pflicht und hat keinen Default.
 - PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. `mvn -B verify` prüft 12 PostgreSQL-Integrationstests plus 6 Receipt- und HTTP-Transporttests.
