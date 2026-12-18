@@ -6,6 +6,12 @@
 
 > Einstieg: [Introduction](INTRODUCTION.md) · [Architekturübersicht](docs/overview.svg) · [Schnittstellen & Ereignisse](specs/03-schnittstellen-und-ereignisse.md) · [Architektur & Plan](specs/04-architektur-und-plan.md)
 
+**Lokaler API-Testzugang:** Im `dev`-Profil ist der Basic-Auth-Benutzer
+standardmaessig `local`; `LODESTAR_DEV_PASSWORD` muss lokal gesetzt werden und
+hat bewusst keinen Default. Lodestar ist ein API-Dienst, keine Login-UI.
+Synthetische Ereignisse und Vertragsbeispiele liegen in den Backend-
+Integrationstests und den versionierten Vertrags-Fixtures; keine Login-Aufnahme.
+
 ## In einfachen Worten
 
 Lodestar ist der Briefkasten und die Waage am Anfang der Kette. Hier landen Ideen, Wünsche, Beschwerden und Folgeideen aus Incidents. Lodestar fasst Doppeltes zusammen, macht den Nutzen vergleichbar und gibt die angenommenen Ideen als Anforderung an SpecLab weiter. Was Lodestar nicht annimmt, bekommt eine begründete Absage.
