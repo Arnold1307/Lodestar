@@ -11,6 +11,7 @@ standardmaessig `local`; `LODESTAR_DEV_PASSWORD` muss lokal gesetzt werden und
 hat bewusst keinen Default. Lodestar ist ein API-Dienst, keine Login-UI.
 Synthetische Ereignisse und Vertragsbeispiele liegen in den Backend-
 Integrationstests und den versionierten Vertrags-Fixtures; keine Login-Aufnahme.
+Weitere Hinweise: [Lokale Testdaten](docs/local-demo.md).
 
 ## In einfachen Worten
 

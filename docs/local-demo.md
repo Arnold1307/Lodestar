@@ -1,0 +1,14 @@
+# Lodestar: lokaler API-Testzugang
+
+Lodestar hat keine interaktive Benutzeroberfläche. Im optionalen `dev`-Profil
+ist der Basic-Auth-Benutzer standardmäßig `local`. Setze
+`LODESTAR_DEV_PASSWORD` selbst; die Anwendung startet im Dev-Profil ohne
+gesetztes Passwort nicht. Das Passwort gehört in die lokale Umgebung, nicht
+in versionierte Dateien.
+
+Synthetische Ereignisfälle werden durch die Backend-Integrationstests geprüft.
+Versionierte Envelope- und Payload-Fixtures liegen in den Vertrags-Snapshots
+und `sdlc-contracts`; sie belegen keine Live-Zustellung.
+
+Die README enthält die lokalen Startbefehle. Es gibt keinen Browser-Login und
+keinen authentifizierten UI-Screenshot.
