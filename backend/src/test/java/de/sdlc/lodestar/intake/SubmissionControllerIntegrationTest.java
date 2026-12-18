@@ -22,6 +22,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -201,6 +202,11 @@ class SubmissionControllerIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
                 "SELECT payload->'score'->'inputs'->>'reach' FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.accepted'",
                 String.class, ideaId)).isEqualTo("300.00");
+        org.assertj.core.api.Assertions.assertThat(Set.copyOf(jdbc.queryForList(
+                "SELECT jsonb_object_keys(payload) FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.accepted'",
+                String.class, ideaId))).isEqualTo(Set.of(
+                "idea_ref", "title", "problem", "target_group", "expected_outcome", "score",
+                "submission_count", "decided_by", "decision_reason", "links"));
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM audit_entry WHERE action IN ('IDEA_CREATED', 'IDEA_SCORED', 'G0_DECISION')",
                 Integer.class)).isGreaterThanOrEqualTo(4);
@@ -246,6 +252,24 @@ class SubmissionControllerIntegrationTest {
         mockMvc.perform(get("/api/v1/ideas/" + ideaId + "/audit")
                         .with(httpBasic("owner", "test-only-password")))
                 .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void rejectedDecisionEnqueuesContractPayload() throws Exception {
+        UUID ideaId = createIdea();
+        scoreIdea(ideaId);
+
+        mockMvc.perform(post("/api/v1/ideas/" + ideaId + "/decision")
+                        .with(httpBasic("owner", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"REJECTED","reason":"This idea does not meet the current portfolio goals."}
+                                """))
+                .andExpect(status().isOk());
+
+        org.assertj.core.api.Assertions.assertThat(Set.copyOf(jdbc.queryForList(
+                "SELECT jsonb_object_keys(payload) FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.rejected'",
+                String.class, ideaId))).isEqualTo(Set.of("idea_ref", "decided_by", "decision_reason"));
     }
 
     @Test
