@@ -1,0 +1,216 @@
+openapi: 3.1.0
+info:
+  title: Lodestar API
+  version: 0.1.0
+  description: Local M1 API slice. Production identity integration is not yet connected to Portcullis.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+  - localBasicAuth: []
+paths:
+  /api/v1/submissions:
+    post:
+      summary: Create a submission
+      description: Requires the idea.submit authority.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubmission'
+      responses:
+        '201':
+          description: Submission created
+        '400':
+          description: Invalid submission
+        '401':
+          description: Authentication required
+        '403':
+          description: Missing idea.submit authority
+  /api/v1/submissions/mine:
+    get:
+      summary: List the authenticated user's submissions
+      responses:
+        '200':
+          description: Own submissions
+  /api/v1/ideas:
+    get:
+      summary: Search ideas
+      description: Returns at most 100 results.
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: portfolio
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching ideas
+    post:
+      summary: Bundle open submissions into an idea
+      description: Requires the PO role. All submission IDs must exist and be unassigned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIdea'
+      responses:
+        '201':
+          description: Idea created and submissions triaged
+        '400':
+          description: Invalid portfolio, submission, or expected outcome
+  /api/v1/ideas/{id}/score:
+    put:
+      summary: Save a versioned RICE score
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiceScore'
+      responses:
+        '200':
+          description: Score saved and versioned
+        '400':
+          description: Invalid score or portfolio uses another method
+        '404':
+          description: Idea not found
+  /api/v1/ideas/{id}/decision:
+    post:
+      summary: Record a Gate G0 decision
+      description: Requires the portfolio role. Accepted ideas need an expected outcome and a current score.
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      responses:
+        '200':
+          description: Decision recorded; accepted and rejected events enter the pending outbox
+        '400':
+          description: Invalid decision
+        '403':
+          description: Missing portfolio role
+        '404':
+          description: Idea not found
+  /api/v1/ideas/{id}/audit:
+    get:
+      summary: Read the verified audit trail for an idea
+      description: Requires the auditor role. The full global hash chain is checked before returning entries.
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '200':
+          description: Verified audit entries
+        '403':
+          description: Missing auditor role
+        '404':
+          description: Idea not found
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    localBasicAuth:
+      type: http
+      scheme: basic
+      description: Local dev/test profile only; never use in production.
+  parameters:
+    IdeaId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreateSubmission:
+      type: object
+      required: [title, problem]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        problem:
+          type: string
+          maxLength: 10000
+        target_group:
+          type: string
+          maxLength: 250
+        source:
+          type: string
+          enum: [formular, api, email, phoenix, tidemark]
+    CreateIdea:
+      type: object
+      required: [portfolio_id, title, problem, submission_ids]
+      properties:
+        portfolio_id:
+          type: string
+          maxLength: 100
+        title:
+          type: string
+          maxLength: 200
+        problem:
+          type: string
+          maxLength: 10000
+        target_group:
+          type: string
+          maxLength: 250
+        expected_metric:
+          type: string
+          maxLength: 200
+        expected_baseline:
+          type: string
+          maxLength: 200
+        expected_target:
+          type: string
+          maxLength: 200
+        submission_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+    RiceScore:
+      type: object
+      required: [reach, impact, confidence, effort]
+      properties:
+        reach:
+          type: number
+          exclusiveMinimum: 0
+        impact:
+          type: number
+          minimum: 0.25
+          maximum: 3
+        confidence:
+          type: number
+          minimum: 50
+          maximum: 100
+        effort:
+          type: number
+          exclusiveMinimum: 0
+    Decision:
+      type: object
+      required: [outcome, reason]
+      properties:
+        outcome:
+          type: string
+          enum: [ACCEPTED, DEFERRED, REJECTED]
+        reason:
+          type: string
+          minLength: 20
+          maxLength: 2000
+        resubmit_on:
+          type: string
+          format: date

@@ -11,6 +11,7 @@ Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, 
 | `POST /submissions` | Meldung anlegen | angemeldet; Dienst: `idea.submit` |
 | `GET /submissions/mine` | Eigene Meldungen | angemeldet |
 | `GET /ideas?status=&portfolio=` | Ideen suchen | PO, Portfolio, Auditor |
+| `POST /ideas` | offene Meldungen zu einer Idee bündeln | PO |
 | `POST /ideas/{id}/merge` | Meldungen oder Ideen zusammenführen | PO |
 | `GET /ideas/{id}/duplicates` | Dublettenkandidaten | PO |
 | `PUT /ideas/{id}/score` | Bewertung setzen | PO |
@@ -18,7 +19,7 @@ Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, 
 | `GET /ideas/{id}/audit` | Audit-Verlauf | Auditor |
 | `GET /actuator/health`, `/actuator/prometheus` | Betrieb (Sentinel) | intern |
 
-OpenAPI-Datei: `backend/src/main/resources/openapi/lodestar.yaml` (wird in M1 angelegt).
+Implementierter API-Ausschnitt: `backend/src/main/resources/openapi/lodestar.yaml`. Die Datei deckt nur die lokal verfügbaren Endpunkte ab; Dubletten, Merge und Ereignisempfang folgen später.
 
 ## Ereignisse
 
