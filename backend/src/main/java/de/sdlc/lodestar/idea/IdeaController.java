@@ -48,6 +48,12 @@ public class IdeaController {
         return ideas.search(status, portfolioId).stream().map(IdeaResponse::from).toList();
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('PO', 'PORTFOLIO', 'AUDITOR')")
+    public IdeaResponse find(@PathVariable UUID id) {
+        return IdeaResponse.from(ideas.find(id));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('PO')")
     public ResponseEntity<IdeaResponse> create(Authentication authentication,

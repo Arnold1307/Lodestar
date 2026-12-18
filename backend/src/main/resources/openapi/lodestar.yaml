@@ -103,6 +103,18 @@ paths:
           description: Missing portfolio role
         '404':
           description: Idea not found
+  /api/v1/ideas/{id}:
+    get:
+      summary: Read an idea and its handoff status
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '200':
+          description: Idea details; handoff_status is DELIVERED only after a validated accepted or duplicate receipt
+        '403':
+          description: Missing idea-reading role
+        '404':
+          description: Idea not found
   /api/v1/ideas/{id}/audit:
     get:
       summary: Read the verified audit trail for an idea
@@ -116,6 +128,15 @@ paths:
           description: Missing auditor role
         '404':
           description: Idea not found
+  /api/v1/outbox/dead-letters:
+    get:
+      summary: List recent outbox dead letters
+      description: Requires the auditor role. Returns at most 100 records and omits event payloads.
+      responses:
+        '200':
+          description: Recent failed deliveries
+        '403':
+          description: Missing auditor role
 components:
   securitySchemes:
     bearerAuth:

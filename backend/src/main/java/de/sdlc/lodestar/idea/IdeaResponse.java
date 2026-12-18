@@ -11,10 +11,12 @@ public record IdeaResponse(
         String title,
         String problem,
         @JsonProperty("target_group") String targetGroup,
-        String status) {
+        String status,
+        @JsonProperty("handoff_status") String handoffStatus) {
 
     static IdeaResponse from(Idea idea) {
         return new IdeaResponse(idea.getId(), idea.getIdeaRef(), idea.getPortfolioId(),
-                idea.getTitle(), idea.getProblem(), idea.getTargetGroup(), idea.getStatus());
+                idea.getTitle(), idea.getProblem(), idea.getTargetGroup(), idea.getStatus(),
+                idea.getHandoffStatus());
     }
 }

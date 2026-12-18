@@ -1,7 +1,13 @@
 package de.sdlc.lodestar.intake;
 
 import de.sdlc.lodestar.LodestarApplication;
+import de.sdlc.lodestar.handoff.DeliveryResult;
+import de.sdlc.lodestar.handoff.OutboxEvent;
+import de.sdlc.lodestar.handoff.OutboxRelay;
+import de.sdlc.lodestar.handoff.OutboxRepository;
+import de.sdlc.lodestar.handoff.OutboxTransport;
 import tools.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +31,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(classes = LodestarApplication.class)
 @AutoConfigureMockMvc
@@ -50,6 +59,20 @@ class SubmissionControllerIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private OutboxRepository outboxRepository;
+
+    @BeforeEach
+    void clearDatabase() {
+        jdbc.update("DELETE FROM event_outbox");
+        jdbc.update("DELETE FROM idea_decision");
+        jdbc.update("DELETE FROM idea_score");
+        jdbc.update("DELETE FROM audit_entry");
+        jdbc.update("UPDATE audit_chain_head SET current_hash = NULL WHERE id = 1");
+        jdbc.update("DELETE FROM submission");
+        jdbc.update("DELETE FROM idea");
+    }
 
     @Test
     void submit_isVisibleToSubmitterAndHasInitialStatus() throws Exception {
@@ -173,11 +196,11 @@ class SubmissionControllerIntegrationTest {
                 .andExpect(jsonPath("$.handoff_status").value("PENDING"));
 
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM event_outbox WHERE event_type = 'idea.accepted' AND status = 'PENDING'",
-                Integer.class)).isEqualTo(1);
+                "SELECT count(*) FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.accepted' AND status = 'PENDING'",
+                Integer.class, ideaId)).isEqualTo(1);
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
-                "SELECT payload->'score'->'inputs'->>'reach' FROM event_outbox WHERE event_type = 'idea.accepted'",
-                String.class)).isEqualTo("300.00");
+                "SELECT payload->'score'->'inputs'->>'reach' FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.accepted'",
+                String.class, ideaId)).isEqualTo("300.00");
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM audit_entry WHERE action IN ('IDEA_CREATED', 'IDEA_SCORED', 'G0_DECISION')",
                 Integer.class)).isGreaterThanOrEqualTo(4);
@@ -195,11 +218,98 @@ class SubmissionControllerIntegrationTest {
                 .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[3].action").value("G0_DECISION"));
 
+        OutboxTransport acceptedTransport = mock(OutboxTransport.class);
+        when(acceptedTransport.send(any())).thenAnswer(invocation -> {
+            OutboxEvent event = invocation.getArgument(0);
+            org.assertj.core.api.Assertions.assertThat(event.eventType()).isEqualTo("idea.accepted");
+            org.assertj.core.api.Assertions.assertThat(event.traceId()).matches("[0-9a-f]{32}");
+            org.assertj.core.api.Assertions.assertThat(event.sourceSystem()).isEqualTo("lodestar");
+            return DeliveryResult.accepted("""
+                    {"event_id":"%s","receiver":"SpecLab","status":"accepted","received_at":"2026-12-18T08:00:00Z"}
+                    """.formatted(event.eventId()));
+        });
+        org.assertj.core.api.Assertions.assertThat(new OutboxRelay(outboxRepository, acceptedTransport).runOnce())
+                .isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT handoff_status FROM idea WHERE id = ?", String.class, ideaId))
+                .isEqualTo("DELIVERED");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT status FROM event_outbox WHERE idea_id = ? AND event_type = 'idea.accepted'",
+                String.class, ideaId)).isEqualTo("DELIVERED");
+        mockMvc.perform(get("/api/v1/ideas/" + ideaId)
+                        .with(httpBasic("owner", "test-only-password")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.handoff_status").value("DELIVERED"));
+
         jdbc.update("UPDATE audit_entry SET action = 'TAMPERED' WHERE object_ref = "
                 + "(SELECT idea_ref FROM idea WHERE id = ?) AND action = 'IDEA_CREATED'", ideaId);
         mockMvc.perform(get("/api/v1/ideas/" + ideaId + "/audit")
                         .with(httpBasic("owner", "test-only-password")))
                 .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void transientOutboxFailureIsRescheduledAndIdeaRemainsPending() throws Exception {
+        UUID ideaId = createIdea();
+        scoreIdea(ideaId);
+        mockMvc.perform(post("/api/v1/ideas/" + ideaId + "/decision")
+                        .with(httpBasic("owner", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"ACCEPTED","reason":"This addresses a measurable customer problem."}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.handoff_status").value("PENDING"));
+
+        OutboxTransport failingTransport = mock(OutboxTransport.class);
+        when(failingTransport.send(any())).thenReturn(DeliveryResult.retry("HTTP 503"));
+        org.assertj.core.api.Assertions.assertThat(new OutboxRelay(outboxRepository, failingTransport).runOnce())
+                .isZero();
+
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT status FROM event_outbox WHERE idea_id = ?", String.class, ideaId))
+                .isEqualTo("PENDING");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT attempt_count FROM event_outbox WHERE idea_id = ?", Integer.class, ideaId))
+                .isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT handoff_status FROM idea WHERE id = ?", String.class, ideaId))
+                .isEqualTo("PENDING");
+    }
+
+    @Test
+    void invalidReceiptDeadLettersOutboxAndMarksHandoffFailed() throws Exception {
+        UUID ideaId = createIdea();
+        scoreIdea(ideaId);
+        mockMvc.perform(post("/api/v1/ideas/" + ideaId + "/decision")
+                        .with(httpBasic("owner", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"ACCEPTED","reason":"This addresses a measurable customer problem."}
+                                """))
+                .andExpect(status().isOk());
+
+        OutboxTransport invalidReceiptTransport = mock(OutboxTransport.class);
+        when(invalidReceiptTransport.send(any()))
+                .thenReturn(DeliveryResult.invalidReceipt("Receipt event_id mismatch"));
+        org.assertj.core.api.Assertions.assertThat(new OutboxRelay(outboxRepository, invalidReceiptTransport).runOnce())
+                .isZero();
+
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT status FROM event_outbox WHERE idea_id = ?", String.class, ideaId))
+                .isEqualTo("DEAD_LETTER");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT handoff_status FROM idea WHERE id = ?", String.class, ideaId))
+                .isEqualTo("FAILED");
+        mockMvc.perform(get("/api/v1/outbox/dead-letters")
+                        .with(httpBasic("owner", "test-only-password")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].event_type").value("idea.accepted"))
+                .andExpect(jsonPath("$[0].last_error").value("Receipt event_id mismatch"));
+        mockMvc.perform(get("/api/v1/outbox/dead-letters")
+                        .with(httpBasic("lodestar-test", "test-only-password")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

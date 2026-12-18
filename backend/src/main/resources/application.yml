@@ -16,6 +16,13 @@ spring:
       enabled: true
 server:
   port: ${PORT:8090}
+lodestar:
+  handoff:
+    enabled: ${LODESTAR_HANDOFF_ENABLED:false}
+    endpoint: ${LODESTAR_HANDOFF_URL:}
+    token: ${LODESTAR_HANDOFF_TOKEN:}
+    source-instance: ${LODESTAR_INSTANCE_ID:local}
+    poll-interval: ${LODESTAR_HANDOFF_POLL_INTERVAL:PT5S}
 management:
   endpoints:
     web:

@@ -2,7 +2,7 @@
 
 > **Name:** Leitstern der Seefahrer: zeigt, was als Nächstes gebaut wird. (Arbeitstitel bis 12.12.2026: Radar)
 
-> Status: **M1 teilweise umgesetzt** · Phase 0 der SDLC-Kette · Intake, Ideenbündelung, RICE, G0, Audit-Hash-Kette und persistente Outbox lokal implementiert; Zustellung an SpecLab noch offen · nicht committet/gepusht · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`
+> Status: **M1 teilweise umgesetzt** · Phase 0 der SDLC-Kette · Intake, Ideenbündelung, RICE, G0, Audit-Hash-Kette, retryfähiger Event-Versand und idempotenter SpecLab-Empfänger lokal implementiert · produktive Zustellung noch nicht konfiguriert · nicht committet/gepusht · Entscheidung: `sdlc-plattform/adr/ADR-005-phasenprojekte.md`
 
 ## In einfachen Worten
 
@@ -59,11 +59,16 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 - `GET /api/v1/ideas?status=&portfolio=`: Liste mit optionalen Filtern, maximal 100 Ideen.
 - `PUT /api/v1/ideas/{id}/score`: validiert und versioniert RICE-Werte; die Beispielwerte 300, 2, 80 %, 4 ergeben 120.
 - `POST /api/v1/ideas/{id}/decision`: Gate G0 mit Pflichtbegründung (mindestens 20 Zeichen), eigener Portfoliorolle und Pflicht-Wiedervorlagedatum bei Zurückstellung.
+- `GET /api/v1/ideas/{id}`: Status der Idee einschließlich Übergabestatus. Erst ein gültiges `accepted`-/`duplicate`-Receipt setzt `handoff_status=DELIVERED`.
 - `GET /api/v1/ideas/{id}/audit`: nur für Auditoren; prüft die globale SHA-256-Hash-Kette vor der Ausgabe.
-- Annahme und Ablehnung schreiben ihr Ereignis atomar in eine persistente Outbox. Solange SpecLab-Empfänger und Retry-Worker fehlen, bleibt die Übergabe `PENDING`.
+- `GET /api/v1/outbox/dead-letters`: letzte 100 fehlgeschlagenen Zustellungen, nur für Auditoren; Event-Payloads werden nicht offengelegt.
+- Annahme und Ablehnung schreiben ein `sdlc-event/v1`-Ereignis atomar in die Outbox. Der aktivierbare Worker sendet mit Bearer-Token, leased fällige Einträge konkurrenzsicher, wiederholt Netzwerkfehler/429/5xx mit exponentiellem Backoff bis 5 Minuten und dead-lettert ungültige Receipts sowie permanente 4xx.
+- Der Worker ist standardmäßig deaktiviert. Für den Versand `LODESTAR_HANDOFF_ENABLED=true`, `LODESTAR_HANDOFF_URL` (vollständige Empfänger-URL) und `LODESTAR_HANDOFF_TOKEN` setzen; `LODESTAR_INSTANCE_ID` benennt die Quelle. Die konfigurierte Ziel-URL muss ein `{"receipt": ...}`-Receipt nach `sdlc-receipt/v1` liefern.
+- **SpecLab-Empfänger:** `POST /api/integrations/lodestar/events` nimmt `idea.accepted` und `idea.rejected` an. `idea.accepted` erzeugt transaktional ein projektgebundenes Work Item samt DRAFT-Spec; `idea.rejected` wird quittiert, ohne ein Work Item anzulegen. Wiederholungen sind über `event_id` idempotent, eine `idea_ref` kann nur einmal importiert werden. Der Token braucht `idea:import`, ein Projekt und dort eine PO-Rolle.
+- **Integrationsgrenze:** SpecLab-Integrationstests prüfen Annahme, Duplikat, Konflikt, Ablehnung und fehlenden Scope. Eine produktive Ende-zu-Ende-Zustellung ist noch nicht nachgewiesen; URL und projektgebundener Token müssen in der Laufzeit konfiguriert werden. Zielpfad: `/api/integrations/lodestar/events`.
 - API und Dienstzugriff erfordern `idea.submit`. Produktiv werden Authorities aus dem OIDC-Claim `roles` gelesen; bis Portcullis bereitsteht, existiert ein Basic-Auth-Konto ausschließlich im `dev`-Profil. `LODESTAR_DEV_PASSWORD` ist Pflicht und hat keinen Default.
-- PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. Die Integrationstests decken 10 Fälle ab.
+- PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. `mvn -B verify` prüft 12 PostgreSQL-Integrationstests plus 6 Receipt- und HTTP-Transporttests.
 
 Lokaler Start: `docker compose up -d postgres`, danach im Verzeichnis `backend` `mvn -B verify`. Für den App-Start `SPRING_PROFILES_ACTIVE=dev`, `LODESTAR_DB_URL=jdbc:postgresql://localhost:5434/lodestar`, `LODESTAR_DB_USER=lodestar`, `LODESTAR_DB_PASSWORD`, `LODESTAR_DEV_USERNAME` und ein eigenes `LODESTAR_DEV_PASSWORD` setzen und `mvn spring-boot:run` ausführen. Der Dev-Login ist nicht für Produktion gedacht.
 
-**Noch offen:** WSJF und Portfolio-Konfiguration, Dubletten und Zusammenführen, vollständige Outbox-Zustellung mit Backoff und SpecLab-Receipt, `idea.accepted`/`idea.rejected`-Verträge in `sdlc-contracts`, React-Oberfläche, Dateiupload mit Virenscan und produktive Portcullis-Integration. Die OIDC-Gruppenabbildung muss mit Portcullis abgestimmt werden.
+**Noch offen:** gemeinsam versionierte `idea.accepted`/`idea.rejected`-Payload-Verträge in `sdlc-contracts`, WSJF und Portfolio-Konfiguration, Dubletten und Zusammenführen, React-Oberfläche, Dateiupload mit Virenscan und produktive Portcullis-Integration. Die OIDC-Gruppenabbildung muss mit Portcullis abgestimmt werden.
