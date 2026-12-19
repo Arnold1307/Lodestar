@@ -15,5 +15,30 @@ services:
       timeout: 3s
       retries: 20
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${LODESTAR_SPRING_PROFILES:-standalone}
+      LODESTAR_DB_URL: jdbc:postgresql://postgres:5432/lodestar
+      LODESTAR_DB_USER: lodestar
+      LODESTAR_DB_PASSWORD: ${LODESTAR_DB_PASSWORD:?Set LODESTAR_DB_PASSWORD in the local environment}
+      LODESTAR_DEV_USERNAME: ${LODESTAR_DEV_USERNAME:-local}
+      LODESTAR_DEV_PASSWORD: ${LODESTAR_DEV_PASSWORD:?Set LODESTAR_DEV_PASSWORD in the local environment}
+      LODESTAR_HANDOFF_URL: ${LODESTAR_HANDOFF_URL:-}
+      LODESTAR_HANDOFF_TOKEN: ${LODESTAR_HANDOFF_TOKEN:-}
+    ports:
+      - "8090:8090"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8090/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
 volumes:
   lodestar-postgres:
