@@ -1,5 +1,7 @@
 # Lodestar: lokaler API-Testzugang
 
+Architektur, Spezifikationsquellen und Entwicklungsregeln: [Engineering-Leitfaden](engineering-guide.md).
+
 Lodestar hat keine interaktive Benutzeroberfläche. Im optionalen `dev`-Profil
 ist der Basic-Auth-Benutzer standardmäßig `local`. Setze
 `LODESTAR_DEV_PASSWORD` selbst; die Anwendung startet im Dev-Profil ohne
