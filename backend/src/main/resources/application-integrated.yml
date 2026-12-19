@@ -1,0 +1,5 @@
+lodestar:
+  handoff:
+    enabled: true
+    endpoint: ${LODESTAR_HANDOFF_URL:}
+    token: ${LODESTAR_HANDOFF_TOKEN:}

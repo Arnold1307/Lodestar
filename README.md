@@ -87,7 +87,14 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 - API und Dienstzugriff erfordern `idea.submit`. Produktiv werden Authorities aus dem OIDC-Claim `roles` gelesen; bis Portcullis bereitsteht, existiert ein Basic-Auth-Konto ausschließlich im `dev`-Profil. `LODESTAR_DEV_PASSWORD` ist Pflicht und hat keinen Default.
 - PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. `mvn -B verify` prüft 12 PostgreSQL-Integrationstests plus 6 Receipt- und HTTP-Transporttests.
 
-Lokaler Start: `docker compose up -d postgres`, danach im Verzeichnis `backend` `mvn -B verify`. Für den App-Start `SPRING_PROFILES_ACTIVE=dev`, `LODESTAR_DB_URL=jdbc:postgresql://localhost:5434/lodestar`, `LODESTAR_DB_USER=lodestar`, `LODESTAR_DB_PASSWORD`, `LODESTAR_DEV_USERNAME` und ein eigenes `LODESTAR_DEV_PASSWORD` setzen und `mvn spring-boot:run` ausführen. Der Dev-Login ist nicht für Produktion gedacht. Für den gemeinsamen SDLC-Stack gibt es ein Multi-Stage-Image unter `backend/Dockerfile`; die Workspace-Compose-Datei startet Lodestar zusammen mit SpecLab und setzt den internen Empfängerpfad. Das Dev-Profil verlangt `LODESTAR_DEV_PASSWORD`; die Event-Übergabe bleibt aus, bis `LODESTAR_HANDOFF_ENABLED=true` und ein projektgebundener `idea:import`-Token gesetzt sind.
+Eigenständiger Komplettstart (PostgreSQL + Backend): `LODESTAR_DB_PASSWORD` und
+`LODESTAR_DEV_PASSWORD` in der Umgebung oder `.env` setzen, dann
+`docker compose up -d --build`. Compose verwendet standardmäßig das Profil
+`standalone` (inklusive lokalem `dev`-Login); die Event-Übergabe bleibt aus.
+Für eine explizite SpecLab-Integration `LODESTAR_SPRING_PROFILES=integrated`,
+`LODESTAR_HANDOFF_URL` und den projektgebundenen `LODESTAR_HANDOFF_TOKEN`
+setzen. Der Dev-Login ist nicht für Produktion gedacht. Für den gemeinsamen
+SDLC-Stack setzt die Workspace-Compose-Datei den internen Empfängerpfad.
 
 **Noch offen:** normative Freigabe der vorläufigen `idea.accepted`/`idea.rejected`-Payload-Verträge, automatische Synchronisierung der CI-Snapshots, Live-Ende-zu-Ende-Abnahme mit erreichbarer SpecLab-URL und Secret, WSJF und Portfolio-Konfiguration, Dubletten und Zusammenführen, React-Oberfläche, Dateiupload mit Virenscan und produktive Portcullis-Integration. Die OIDC-Gruppenabbildung muss mit Portcullis abgestimmt werden.
 

@@ -1,6 +1,10 @@
 spring:
   application:
     name: lodestar
+  profiles:
+    group:
+      standalone: dev
+      integrated: dev
   datasource:
     url: ${LODESTAR_DB_URL:jdbc:postgresql://localhost:5432/lodestar}
     username: ${LODESTAR_DB_USER:lodestar}
