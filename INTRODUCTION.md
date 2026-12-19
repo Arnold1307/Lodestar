@@ -43,3 +43,9 @@ Lodestar has no interactive UI. The optional `dev` profile exposes a Basic-auth
 API identity named `local`; set `LODESTAR_DEV_PASSWORD` yourself (it has no
 default). Synthetic event cases are exercised by backend integration tests;
 see [local test data](docs/local-demo.md).
+
+## Engineering-Leitfaden und Agenten
+
+- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
+- [Agent-Anweisungen](AGENTS.md)
+- [Skills](.agents/skills/) und [Agents](.agents/agents/)
