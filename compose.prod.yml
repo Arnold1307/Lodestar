@@ -1,0 +1,44 @@
+# Produktions-Overlay für Lodestar hinter Caddy (Auto-TLS).
+# Start:
+#   cp .env.example .env && chmod 600 .env   # LODESTAR_DOMAIN, ACME_EMAIL, LODESTAR_DB_PASSWORD & OIDC-Issuer setzen
+#   docker compose -f docker-compose.yml -f compose.prod.yml up -d --build
+#
+# Sicherheit:
+#   - Datenbank- und Backend-Host-Ports werden mit !override entfernt (nur Caddy exponiert 80/443).
+#   - Profil `prod` deaktiviert den lokalen Dev-Basic-Auth-Login und erzwingt OIDC-JWTs.
+
+services:
+  postgres:
+    restart: unless-stopped
+    ports: !override []
+
+  backend:
+    restart: unless-stopped
+    ports: !override []
+    expose:
+      - "8090"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${LODESTAR_OIDC_ISSUER_URI:?LODESTAR_OIDC_ISSUER_URI fuer Produktions-OIDC setzen}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      LODESTAR_DOMAIN: ${LODESTAR_DOMAIN:?LODESTAR_DOMAIN setzen, z. B. lodestar.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
