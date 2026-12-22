@@ -8,7 +8,7 @@ spring:
   datasource:
     url: ${LODESTAR_DB_URL:jdbc:postgresql://localhost:5432/lodestar}
     username: ${LODESTAR_DB_USER:lodestar}
-    password: ${LODESTAR_DB_PASSWORD:}
+    password: ${LODESTAR_DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
