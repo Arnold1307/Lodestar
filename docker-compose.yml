@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: lodestar
       POSTGRES_PASSWORD: ${LODESTAR_DB_PASSWORD:?Set LODESTAR_DB_PASSWORD in the local environment}
     ports:
-      - "5434:5432"
+      - "127.0.0.1:${LODESTAR_DB_HOST_PORT:-5434}:5432"
     volumes:
       - lodestar-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       LODESTAR_HANDOFF_URL: ${LODESTAR_HANDOFF_URL:-}
       LODESTAR_HANDOFF_TOKEN: ${LODESTAR_HANDOFF_TOKEN:-}
     ports:
-      - "8090:8090"
+      - "127.0.0.1:${LODESTAR_HTTP_PORT:-8090}:8090"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8090/actuator/health"]
       interval: 15s

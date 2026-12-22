@@ -40,4 +40,5 @@ jobs:
       - name: Compose-Konfiguration prüfen
         env:
           LODESTAR_DB_PASSWORD: ci-only-password
+          LODESTAR_DEV_PASSWORD: ci-only-password
         run: docker compose -f docker-compose.yml config -q
