@@ -273,6 +273,48 @@ class SubmissionControllerIntegrationTest {
     }
 
     @Test
+    void submitterSeesDecisionAndReasonButNotWhoDecided() throws Exception {
+        UUID ideaId = createIdea();
+        mockMvc.perform(mineOfSubmitter())
+                .andExpect(jsonPath("$[0].idea.status").value("TRIAGED"))
+                .andExpect(jsonPath("$[0].idea.reason").doesNotExist());
+
+        scoreIdea(ideaId);
+        decide(ideaId, """
+                {"outcome":"DEFERRED","reason":"Der Checkout wird zuerst umgebaut.","resubmit_on":"2099-01-15"}
+                """);
+        mockMvc.perform(mineOfSubmitter())
+                .andExpect(jsonPath("$[0].idea.status").value("DEFERRED"))
+                .andExpect(jsonPath("$[0].idea.resubmit_on").value("2099-01-15"));
+
+        jdbc.update("UPDATE idea SET status = 'REJECTED' WHERE id = ?", ideaId);
+        jdbc.update("""
+                INSERT INTO idea_decision (id, idea_id, outcome, reason, decided_by, decided_at)
+                VALUES (gen_random_uuid(), ?, 'REJECTED', 'Stornieren geht bereits im Kundenkonto.', 'owner', now())
+                """, ideaId);
+        mockMvc.perform(mineOfSubmitter())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].idea.idea_ref").value("IDEA-" + ideaId))
+                .andExpect(jsonPath("$[0].idea.status").value("REJECTED"))
+                .andExpect(jsonPath("$[0].idea.reason").value("Stornieren geht bereits im Kundenkonto."))
+                .andExpect(jsonPath("$[0].idea.resubmit_on").doesNotExist())
+                .andExpect(jsonPath("$[0].idea.decided_by").doesNotExist());
+    }
+
+    private static org.springframework.test.web.servlet.RequestBuilder mineOfSubmitter() {
+        return get("/api/v1/submissions/mine").with(httpBasic("owner", "test-only-password"));
+    }
+
+    private void decide(UUID ideaId, String body) throws Exception {
+        mockMvc.perform(post("/api/v1/ideas/" + ideaId + "/decision")
+                        .with(httpBasic("owner", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void transientOutboxFailureIsRescheduledAndIdeaRemainsPending() throws Exception {
         UUID ideaId = createIdea();
         scoreIdea(ideaId);
