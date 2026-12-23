@@ -11,7 +11,7 @@ Alle Endpunkte unter `/api/v1`, Anmeldung über Portcullis (OIDC für Menschen, 
 | Methode und Pfad | Zweck | Rolle / App-Rolle |
 |---|---|---|
 | `POST /submissions` | Meldung anlegen | angemeldet; Dienst: `idea.submit` |
-| `GET /submissions/mine` | Eigene Meldungen | angemeldet |
+| `GET /submissions/mine` | Eigene Meldungen, mit Status und Begründung der zugehörigen Idee (A-8) | angemeldet |
 | `GET /ideas?status=&portfolio=` | Ideen suchen | PO, Portfolio, Auditor |
 | `POST /ideas` | offene Meldungen zu einer Idee bündeln | PO |
 | `POST /ideas/{id}/merge` | Meldungen oder Ideen zusammenführen | PO |

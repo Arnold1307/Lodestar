@@ -70,7 +70,7 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 ### Lokaler Intake-Slice
 
 - `POST /api/v1/submissions`: speichert Titel, Problem, Zielgruppe und Quelle; Einreichende werden ausschließlich aus der authentisierten Identität übernommen.
-- `GET /api/v1/submissions/mine`: gibt nur eigene Meldungen zurück.
+- `GET /api/v1/submissions/mine`: gibt nur eigene Meldungen zurück. Gehört eine Meldung zu einer Idee, stehen unter `idea` deren Status, die Begründung der letzten Entscheidung und bei Zurückstellung das Datum der Wiedervorlage. Wer entschieden hat, wird nicht genannt.
 - `POST /api/v1/ideas`: bündelt eine oder mehrere offene Meldungen zu einer Idee im Portfolio. Aktuell ist das Bootstrap-Portfolio `default` mit RICE angelegt.
 - `GET /api/v1/ideas?status=&portfolio=`: Liste mit optionalen Filtern, maximal 100 Ideen.
 - `PUT /api/v1/ideas/{id}/score`: validiert und versioniert RICE-Werte; die Beispielwerte 300, 2, 80 %, 4 ergeben 120.
@@ -85,7 +85,7 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 - **Verträge und CI:** Das Envelope-Schema `sdlc-event/v1`, vorläufige Payload-Schemas und Fixtures liegen in `sdlc-contracts/schemas/` und `fixtures/events/valid/`. Lodestar und SpecLab prüfen versionierte Kopien aus `contracts/lodestar/` in je einem CI-Job; Änderungen am Quellvertrag müssen bewusst in beide Snapshots übernommen werden. Die Snapshots belegen Umschlag und Payload-Form, aber keine produktive Zustellung.
 - **Integrationsgrenze:** SpecLab-Integrationstests prüfen Annahme, Duplikat, Konflikt, Ablehnung und fehlenden Scope; Lodestar prüft die tatsächlichen Outbox-Payload-Schlüssel. Eine produktive Ende-zu-Ende-Zustellung ist noch nicht nachgewiesen; URL und projektgebundener Token müssen in der Laufzeit konfiguriert werden. Zielpfad: `/api/integrations/lodestar/events`.
 - API und Dienstzugriff erfordern `idea.submit`. Produktiv werden Authorities aus dem OIDC-Claim `roles` gelesen; bis Portcullis bereitsteht, existiert ein Basic-Auth-Konto ausschließlich im `dev`-Profil. `LODESTAR_DEV_PASSWORD` ist Pflicht und hat keinen Default.
-- PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. `mvn -B verify` prüft 12 PostgreSQL-Integrationstests plus 6 Receipt- und HTTP-Transporttests.
+- PostgreSQL-/Flyway-Schema, Docker Compose, Testcontainers-Integrationstests und GitHub Actions CI sind angelegt. `mvn -B verify` prüft 14 PostgreSQL-Integrationstests plus 6 Receipt- und HTTP-Transporttests.
 
 Eigenständiger Komplettstart (PostgreSQL + Backend, Ports an `127.0.0.1` gebunden):
 
