@@ -26,3 +26,8 @@ Die Verträge sind wichtige Grenzen zwischen dem Intake-Service und nachgelagert
 
 Specs beschreiben Ziel und Grenzen; Quellcode, Tests und Verträge belegen den aktuellen Stand. Bei Widersprüchen den Konflikt dokumentieren und klären, nicht durch einen unkommentierten README-Claim verdecken. Links und `git diff --check` vor Abschluss prüfen.
 
+## Git-Historie und Pull Requests
+
+Für freigegebene Historienbereinigungen gilt die lokale
+[Checkliste](../.agents/skills/git-historienbereinigung/SKILL.md): Zugangsdaten zuerst
+sperren oder rotieren, Referenzen und Sicherungen prüfen und GitHub-PR-Refs gesondert behandeln.
