@@ -10,7 +10,7 @@
 standardmaessig `local`; `LODESTAR_DEV_PASSWORD` muss lokal gesetzt werden und
 hat bewusst keinen Default. Lodestar ist ein API-Dienst, keine Login-UI.
 Synthetische Ereignisse und Vertragsbeispiele liegen in den Backend-
-Integrationstests und den versionierten Vertrags-Fixtures; keine Login-Aufnahme.
+Integrationstests und den versionierten Vertrags-Fixtures; keine Login-Aufnahme, dafür ein [API-Ablauf als Bild](#so-sieht-es-aus).
 Weitere Hinweise: [Lokale Testdaten](docs/local-demo.md).
 
 ## In einfachen Worten
@@ -18,6 +18,14 @@ Weitere Hinweise: [Lokale Testdaten](docs/local-demo.md).
 Lodestar ist der Briefkasten und die Waage am Anfang der Kette. Hier landen Ideen, Wünsche, Beschwerden und Folgeideen aus Incidents. Lodestar fasst Doppeltes zusammen, macht den Nutzen vergleichbar und gibt die angenommenen Ideen als Anforderung an SpecLab weiter. Was Lodestar nicht annimmt, bekommt eine begründete Absage.
 
 **Beispiel:** Drei Kundinnen melden über das Formular, dass sie Bestellungen nicht stornieren können. Ein Incident ergibt dasselbe Thema als Folgeidee. Lodestar bündelt alles zu `IDEA-42` und zeigt 3 Meldungen, 1 Incident und einen RICE-Wert von 18. Die Portfolioverantwortliche nimmt die Idee an. SpecLab bekommt per `idea.accepted` einen Anforderungsentwurf mit allen Belegen.
+
+## So sieht es aus
+
+Lodestar hat noch keine Oberfläche. Das Bild zeigt echte Aufrufe an die lokale API mit erfundenen Daten.
+
+![Lodestar-API: Idee einreichen, bündeln, bewerten, entscheiden und Rückmeldung abrufen](docs/screenshots/api-ablauf.png)
+
+**Was du siehst:** Eine Meldung wird zur Idee gebündelt und mit RICE bewertet (Wert 120). Eine Annahme mit zu kurzer Begründung lehnt Gate G0 ab. Danach sieht die einreichende Person Status und Begründung. `handoff_status: PENDING` heißt: Die Übergabe an SpecLab ist vorgemerkt, aber nicht zugestellt.
 
 ## Warum es Lodestar braucht
 
@@ -74,7 +82,7 @@ Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für
 - `POST /api/v1/ideas`: bündelt eine oder mehrere offene Meldungen zu einer Idee im Portfolio. Aktuell ist das Bootstrap-Portfolio `default` mit RICE angelegt.
 - `GET /api/v1/ideas?status=&portfolio=`: Liste mit optionalen Filtern, maximal 100 Ideen.
 - `PUT /api/v1/ideas/{id}/score`: validiert und versioniert RICE-Werte; die Beispielwerte 300, 2, 80 %, 4 ergeben 120.
-- `POST /api/v1/ideas/{id}/decision`: Gate G0 mit Pflichtbegründung (mindestens 20 Zeichen), eigener Portfoliorolle und Pflicht-Wiedervorlagedatum bei Zurückstellung.
+- `POST /api/v1/ideas/{id}/decision`: Gate G0 mit Pflichtbegründung (mindestens 20 Zeichen), eigener Portfoliorolle und Pflicht-Wiedervorlagedatum bei Zurückstellung. Für eine Annahme braucht die Idee außerdem Kennzahl, Ausgangs- und Zielwert (`expected_metric`, `expected_baseline`, `expected_target`).
 - `GET /api/v1/ideas/{id}`: Status der Idee einschließlich Übergabestatus. Erst ein gültiges `accepted`-/`duplicate`-Receipt setzt `handoff_status=DELIVERED`.
 - `GET /api/v1/ideas/{id}/audit`: nur für Auditoren; prüft die globale SHA-256-Hash-Kette vor der Ausgabe.
 - `GET /api/v1/outbox/dead-letters`: letzte 100 fehlgeschlagenen Zustellungen, nur für Auditoren; Event-Payloads werden nicht offengelegt.
@@ -101,6 +109,13 @@ setzen. Der Dev-Login ist nicht für Produktion gedacht; produktive VPS-Konfigur
 SDLC-Stack setzt die Workspace-Compose-Datei den internen Empfängerpfad.
 
 **Noch offen:** normative Freigabe der vorläufigen `idea.accepted`/`idea.rejected`-Payload-Verträge, automatische Synchronisierung der CI-Snapshots, Live-Ende-zu-Ende-Abnahme mit erreichbarer SpecLab-URL und Secret, WSJF und Portfolio-Konfiguration, Dubletten und Zusammenführen, React-Oberfläche, Dateiupload mit Virenscan und produktive Portcullis-Integration. Die OIDC-Gruppenabbildung muss mit Portcullis abgestimmt werden.
+
+## Mitwirken und Sicherheit
+
+- **`main` ist geschützt.** Nur der Inhaber `Arnold1307` kann dort pushen oder Pull Requests mergen. Force-Push und Löschen von `main` sind für alle gesperrt.
+- **Änderungen von anderen** laufen über einen eigenen Branch oder Fork und einen Pull Request. Zuständig für das Review ist laut [CODEOWNERS](.github/CODEOWNERS) der Inhaber.
+- **Keine Geheimnisse ins Repo.** `.env`-Dateien und private Schlüssel sind per `.gitignore` ausgeschlossen; Secret Scanning mit Push Protection ist eingeschaltet.
+- **Sicherheitslücken** bitte vertraulich melden: [SECURITY.md](SECURITY.md).
 
 ## Engineering-Leitfaden und Agenten
 
