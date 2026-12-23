@@ -12,5 +12,5 @@ Synthetische Ereignisfälle werden durch die Backend-Integrationstests geprüft.
 Versionierte Envelope- und Payload-Fixtures liegen in den Vertrags-Snapshots
 und `sdlc-contracts`; sie belegen keine Live-Zustellung.
 
-Die README enthält die lokalen Startbefehle. Es gibt keinen Browser-Login und
-keinen authentifizierten UI-Screenshot.
+Die README enthält die lokalen Startbefehle. Es gibt keinen Browser-Login. Einen
+vollständigen Ablauf über die API zeigt [dieses Bild](screenshots/api-ablauf.png).
