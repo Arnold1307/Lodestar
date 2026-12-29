@@ -62,9 +62,9 @@ Meldende, Phoenix, Tidemark ──► Lodestar ──idea.accepted──► Spec
 
 Übergreifend gilt [`sdlc-plattform/docs/sdlc-kette.md`](../sdlc-plattform/docs/sdlc-kette.md).
 
-## Geplanter Stack
+## Stack
 
-Spring Boot 4.2 (Modulith), Java 25, React 19, PostgreSQL 17 mit `pgvector` für die Ähnlichkeitssuche. Damit gleich wie SpecLab und company-brain (ADR-004).
+Umgesetzt (API): Spring Boot 4.2 (Modulith), Java 25, PostgreSQL 17 mit `pgvector` (Flyway V1–V3; 20 Backend-Tests am 29.12.2026 lokal grün). Geplant: React 19-Oberfläche. Damit gleich wie SpecLab und company-brain (ADR-004).
 
 ## Dokumentation
 
