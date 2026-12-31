@@ -17,8 +17,18 @@
   <properties>
     <java.version>25</java.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
+    <rulewright.version>0.5.0</rulewright.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
+  <repositories>
+    <repository>
+      <!-- Rulewright is not published yet; see libs/README.md -->
+      <id>lodestar-vendored</id>
+      <url>${project.baseUri}libs/maven-repo</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>false</enabled></snapshots>
+    </repository>
+  </repositories>
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -44,6 +54,8 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-restclient</artifactId></dependency>
     <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-registry-prometheus</artifactId></dependency>
     <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-core</artifactId></dependency>
+    <!-- Contract annotations only; the checks run in tests, see rulewright-test -->
+    <dependency><groupId>io.github.arnold1307</groupId><artifactId>rulewright-annotations</artifactId><version>${rulewright.version}</version></dependency>
 
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
@@ -53,6 +65,7 @@
     <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.modulith</groupId><artifactId>spring-modulith-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>io.github.arnold1307</groupId><artifactId>rulewright-test</artifactId><version>${rulewright.version}</version><scope>test</scope></dependency>
   </dependencies>
   <build>
     <plugins>

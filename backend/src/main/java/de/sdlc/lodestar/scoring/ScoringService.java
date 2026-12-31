@@ -14,7 +14,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class ScoringService {
+public class ScoringService implements ScoringContract {
+
+    /** Largest value idea_score.value NUMERIC(18,4) can hold. */
+    private static final BigDecimal MAX_VALUE = new BigDecimal("99999999999999.9999");
 
     private final IdeaRepository ideas;
     private final IdeaScoreRepository scores;
@@ -28,9 +31,13 @@ public class ScoringService {
         this.audit = audit;
     }
 
+    @Override
     @Transactional
     public IdeaScore scoreRice(UUID ideaId, String actor, RiceScoreRequest request) {
         Idea idea = ideas.findByIdForUpdate(ideaId).orElseThrow(() -> new IdeaNotFoundException(ideaId));
+        if ("ACCEPTED".equals(idea.getStatus()) || "REJECTED".equals(idea.getStatus())) {
+            throw new IllegalArgumentException("An accepted or rejected idea cannot be scored again");
+        }
         String method = jdbc.queryForObject("SELECT scoring_method FROM portfolio WHERE id = ?",
                 String.class, idea.getPortfolioId());
         if (!"RICE".equals(method)) {
@@ -41,6 +48,9 @@ public class ScoringService {
         BigDecimal value = request.reach().multiply(request.impact())
                 .multiply(request.confidence()).divide(new BigDecimal("100"), 8, RoundingMode.HALF_UP)
                 .divide(request.effort(), 4, RoundingMode.HALF_UP);
+        if (value.compareTo(MAX_VALUE) > 0) {
+            throw new IllegalArgumentException("The RICE value is too large; check reach and effort");
+        }
         IdeaScore score = scores.save(new IdeaScore(UUID.randomUUID(), ideaId, request, value,
                 actor, Instant.now(), version));
         idea.setStatus("PRIORITIZED");

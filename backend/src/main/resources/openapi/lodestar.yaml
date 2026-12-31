@@ -79,7 +79,7 @@ paths:
         '200':
           description: Score saved and versioned
         '400':
-          description: Invalid score or portfolio uses another method
+          description: Invalid score, portfolio uses another method, or idea is already accepted or rejected
         '404':
           description: Idea not found
   /api/v1/ideas/{id}/decision:

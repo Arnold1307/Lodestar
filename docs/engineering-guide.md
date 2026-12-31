@@ -20,7 +20,8 @@ Die Verträge sind wichtige Grenzen zwischen dem Intake-Service und nachgelagert
 2. Vor einer Backend-Änderung den zugehörigen Vertrag unter `contracts/` und die verwendeten Fixtures prüfen.
 3. Implementierungsstatus in README und Introduction nur ändern, wenn der Code den Claim tatsächlich trägt.
 4. Lokale API-Zugangsdaten aus [local-demo.md](local-demo.md) nur für die lokale Entwicklung verwenden; keine Geheimnisse committen.
-5. Build- und Testbefehle der [README](../README.md) verwenden. Vertrag, Backend und Dokumentation gemeinsam validieren, wenn die Änderung alle betrifft.
+5. Bewertung und Gate G0 sind durch Verträge abgesichert (`ScoringContract`, `DecisionContract`). Schlägt ein Vertragstest fehl, zuerst das Gegenbeispiel nachvollziehen und die Implementierung korrigieren. Regeln ändert und gibt ein Mensch frei.
+6. Build- und Testbefehle der [README](../README.md) verwenden. Vertrag, Backend und Dokumentation gemeinsam validieren, wenn die Änderung alle betrifft.
 
 ## Dokumentationspflege
 

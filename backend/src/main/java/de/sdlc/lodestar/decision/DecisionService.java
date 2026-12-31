@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @Service
-public class DecisionService {
+public class DecisionService implements DecisionContract {
 
     private final IdeaRepository ideas;
     private final IdeaScoreRepository scores;
@@ -39,6 +39,7 @@ public class DecisionService {
         this.objectMapper = objectMapper;
     }
 
+    @Override
     @Transactional
     public DecisionResponse decide(UUID ideaId, String actor, DecisionRequest request) {
         Idea idea = ideas.findByIdForUpdate(ideaId).orElseThrow(() -> new IdeaNotFoundException(ideaId));

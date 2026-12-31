@@ -413,6 +413,34 @@ class SubmissionControllerIntegrationTest {
     }
 
     @Test
+    void decidedIdeaCannotBeScoredAgain() throws Exception {
+        UUID ideaId = createIdea();
+        scoreIdea(ideaId);
+        jdbc.update("UPDATE idea SET status = 'ACCEPTED' WHERE id = ?", ideaId);
+        mockMvc.perform(put("/api/v1/ideas/" + ideaId + "/score")
+                        .with(httpBasic("lodestar-po", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reach":300,"impact":2,"confidence":80,"effort":4}
+                                """))
+                .andExpect(status().isBadRequest());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "SELECT status FROM idea WHERE id = ?", String.class, ideaId)).isEqualTo("ACCEPTED");
+    }
+
+    @Test
+    void riceRejectsValueThatDoesNotFitIntoDatabase() throws Exception {
+        UUID ideaId = createIdea();
+        mockMvc.perform(put("/api/v1/ideas/" + ideaId + "/score")
+                        .with(httpBasic("owner", "test-only-password"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reach":999999999999.99,"impact":3,"confidence":100,"effort":0.01}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void riceRejectsInputsThatWouldBeRoundedByDatabase() throws Exception {
         UUID ideaId = createIdea();
         mockMvc.perform(put("/api/v1/ideas/" + ideaId + "/score")
